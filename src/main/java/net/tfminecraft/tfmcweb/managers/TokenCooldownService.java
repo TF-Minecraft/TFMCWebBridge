@@ -77,7 +77,7 @@ public final class TokenCooldownService {
 		if (!unlock.isAfter(now)) {
 			return null;
 		}
-		return "Token cooldown: try again in " + formatRemaining(now, unlock);
+		return "Skins and drinks share a cooldown: next in " + formatRemaining(now, unlock);
 	}
 
 	private static String normalizeIso(String raw) {

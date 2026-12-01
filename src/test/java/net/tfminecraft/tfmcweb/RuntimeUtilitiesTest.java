@@ -75,7 +75,7 @@ class RuntimeUtilitiesTest {
             api.when(()->ProvinceSystemClient.getCosmeticMintStatus(id.toString())).thenReturn(ProvinceSystemClient.CosmeticMintStatus.fail(null));assertEquals("Could not check mint cooldown.",TokenCooldownService.checkSharedMint(player,"skin"));
             for(long remaining:new long[]{1800,7200,180000}){
                 api.when(()->ProvinceSystemClient.getCosmeticMintStatus(id.toString())).thenReturn(ProvinceSystemClient.CosmeticMintStatus.success(Instant.now().minusSeconds(3*86400-remaining).toString()));
-                String label=TokenCooldownService.checkSharedMint(player,"skin");assertTrue(label.startsWith("Token cooldown: try again in "));
+                String label=TokenCooldownService.checkSharedMint(player,"skin");assertTrue(label.startsWith("Skins and drinks share a cooldown: next in "));
                 if(remaining==1800)assertTrue(label.endsWith("1h"));if(remaining==180000)assertTrue(label.contains("d "));
             }
         }
