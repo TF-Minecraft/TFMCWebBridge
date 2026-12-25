@@ -13,7 +13,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.proc>full</maven.compiler.proc>
         <argLine></argLine>
-        <tlibs.version>2.0.0</tlibs.version>
+        <tlibs.version>2.9.1</tlibs.version>
     </properties>
 
     <dependencies>

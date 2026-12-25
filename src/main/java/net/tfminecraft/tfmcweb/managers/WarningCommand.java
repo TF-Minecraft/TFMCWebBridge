@@ -7,7 +7,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -16,10 +15,13 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import net.tfminecraft.tfmcweb.Texts;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.IdentityStatus;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.MirrorResult;
 import net.tfminecraft.tfmcweb.cache.LinkCache;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.SharedText;
 
 /**
  * /warning &lt;player&gt; &lt;reason…&gt; — in-game chat + web store + Discord DM via bot.
@@ -42,28 +44,26 @@ public final class WarningCommand implements CommandExecutor, TabCompleter {
 			.filter(name -> name.toLowerCase(Locale.ROOT).startsWith(prefix)).toList();
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	@Override
 	public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
 		if (!sender.hasPermission("tfmcweb.warning")) {
-			sender.sendMessage(ChatColor.RED + "No permission.");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 		if (args.length < 2) {
-			sender.sendMessage(ChatColor.YELLOW + "Usage: /warning <player> <reason>");
+			Texts.send(sender, "warning.usage");
 			return true;
 		}
 
 		OfflinePlayer target = resolvePlayer(args[0]);
 		if (target == null || target.getUniqueId() == null) {
-			sender.sendMessage(ChatColor.RED + "Unknown player.");
+			Texts.send(sender, SharedText.UNKNOWN_PLAYER, Arg.text("name", args[0]));
 			return true;
 		}
 
 		String reason = Arrays.stream(args).skip(1).collect(Collectors.joining(" ")).trim();
 		if (reason.isEmpty()) {
-			sender.sendMessage(ChatColor.RED + "Reason is required.");
+			Texts.send(sender, "warning.reason-needed");
 			return true;
 		}
 
@@ -71,9 +71,7 @@ public final class WarningCommand implements CommandExecutor, TabCompleter {
 		String mcName = target.getName() != null ? target.getName() : args[0];
 		Player online = target.isOnline() ? target.getPlayer() : null;
 		if (online != null && online.isOnline()) {
-			online.sendMessage(
-				ChatColor.GOLD + "[Warning] " + ChatColor.YELLOW + reason
-			);
+			Texts.sendWith(online, reason, "warning.received", Arg.text("reason", reason));
 		}
 
 		String staffUuid = sender instanceof Player
@@ -81,8 +79,7 @@ public final class WarningCommand implements CommandExecutor, TabCompleter {
 			: null;
 		String staffName = sender.getName();
 
-		sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Warning issued to "
-			+ ChatColor.AQUA + mcName + ChatColor.GREEN + ".");
+		Texts.send(sender, "warning.issued", Arg.text("player", mcName));
 
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			String discordId = resolveDiscordId(uuid);
@@ -96,8 +93,8 @@ public final class WarningCommand implements CommandExecutor, TabCompleter {
 			);
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				if (!result.ok) {
-					sender.sendMessage(ChatColor.RED + "[TFMCWeb] Warning store failed: "
-						+ result.error);
+					String error = String.valueOf(result.error);
+					Texts.sendWith(sender, error, "warning.not-stored", Arg.text("reason", error));
 					return;
 				}
 				if (!result.mirrored) {
@@ -105,8 +102,7 @@ public final class WarningCommand implements CommandExecutor, TabCompleter {
 						"[warning] stored for " + mcName
 							+ " but no Discord link — skip DM"
 					);
-					sender.sendMessage(ChatColor.YELLOW
-						+ "[TFMCWeb] Stored; no Discord link (DM skipped).");
+					Texts.send(sender, "warning.not-mirrored");
 				}
 			});
 		});

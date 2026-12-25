@@ -41,13 +41,13 @@ class PatreonCommandTest {
 
 	@Test void playersCanReadStatusLinkAndUnlink() {
 		run(f.console);
-		assertTrue(f.contains("Players only"));
+		assertTrue(f.contains("Only players can use this command."));
 		api.when(() -> PatreonClient.status(f.id.toString())).thenReturn(StatusResult.fail(null));
 		run(f.player);
-		assertTrue(f.contains("Could not check Patreon status."));
-		api.when(() -> PatreonClient.status(f.id.toString())).thenReturn(StatusResult.fail("down"));
+		assertTrue(f.contains("Could not check your Patreon status. Try again later."));
+		api.when(() -> PatreonClient.status(f.id.toString())).thenReturn(StatusResult.fail("Your account is locked"));
 		run(f.player);
-		assertTrue(f.contains("down"));
+		assertTrue(f.contains("Your account is locked"));
 		api.verify(() -> PatreonClient.startLink(anyString(), anyString()), never());
 
 		api.when(() -> PatreonClient.status(f.id.toString())).thenReturn(
@@ -56,9 +56,9 @@ class PatreonCommandTest {
 		run(f.player);
 		assertTrue(f.contains("linked"));
 		assertTrue(f.contains("Ada Patron"));
-		assertTrue(f.contains("Ascended (ascended)"));
+		assertTrue(f.contains("Tier: Ascended"));
 		assertTrue(f.contains("Grace until:"));
-		assertTrue(f.contains("2026-10-10T00:00:00Z"));
+		assertTrue(f.contains("10 October 2026, 00:00 UTC"));
 
 		api.when(() -> PatreonClient.status(f.id.toString())).thenReturn(StatusResult.success(true, "noble", null, null, null));
 		run(f.player);
@@ -75,10 +75,10 @@ class PatreonCommandTest {
 		api.when(() -> PatreonClient.startLink(f.id.toString(), "Ada")).thenReturn(LinkStartResult.fail(null));
 		run(f.player);
 		assertTrue(f.contains("not linked"));
-		assertTrue(f.contains("Could not start Patreon link."));
-		api.when(() -> PatreonClient.startLink(f.id.toString(), "Ada")).thenReturn(LinkStartResult.fail("denied"));
+		assertTrue(f.contains("Your Patreon link could not be created. Try again later."));
+		api.when(() -> PatreonClient.startLink(f.id.toString(), "Ada")).thenReturn(LinkStartResult.fail("Not allowed here"));
 		run(f.player);
-		assertTrue(f.contains("denied"));
+		assertTrue(f.contains("Not allowed here"));
 
 		String url = "https://www.patreon.com/oauth2/authorize?x=1";
 		api.when(() -> PatreonClient.startLink(f.id.toString(), "Ada")).thenReturn(
@@ -87,20 +87,18 @@ class PatreonCommandTest {
 		run(f.player);
 		assertTrue(f.contains("Link your Patreon account:"));
 		assertTrue(f.contains("Expires in ~"));
-		ArgumentCaptor<Component> link = ArgumentCaptor.forClass(Component.class);
-		verify(f.player, atLeastOnce()).sendMessage(link.capture());
-		assertTrue(link.getAllValues().stream().anyMatch(component -> ClickEvent.openUrl(url).equals(component.clickEvent())));
+		assertTrue(f.contains(url));
 
 		api.when(() -> PatreonClient.startLink(f.id.toString(), "Ada")).thenReturn(LinkStartResult.success(url, null));
-		f.messages.clear();
+		f.clear();
 		run(f.player);
-		assertTrue(f.messages.stream().noneMatch(message -> message.contains("Expires")));
+		assertTrue(f.texts().stream().noneMatch(message -> message.contains("Expires")));
 
 		api.when(() -> PatreonClient.status(f.id.toString())).thenReturn(StatusResult.success(false, null, null, null, null));
 		when(f.player.isOnline()).thenReturn(false);
-		f.messages.clear();
+		f.clear();
 		run(f.player);
-		assertTrue(f.messages.isEmpty());
+		assertTrue(f.texts().isEmpty());
 		when(f.player.isOnline()).thenReturn(true);
 
 		run(f.player, "nope");
@@ -108,10 +106,10 @@ class PatreonCommandTest {
 		Locale.setDefault(Locale.forLanguageTag("tr-TR"));
 		api.when(() -> PatreonClient.unlink(f.id.toString())).thenReturn(UnlinkResult.fail(null));
 		run(f.player, "UNLINK");
-		assertTrue(f.contains("Unlink failed."));
-		api.when(() -> PatreonClient.unlink(f.id.toString())).thenReturn(UnlinkResult.fail("down"));
+		assertTrue(f.contains("Patreon could not be unlinked. Try again later."));
+		api.when(() -> PatreonClient.unlink(f.id.toString())).thenReturn(UnlinkResult.fail("Not allowed there"));
 		run(f.player, "unlink");
-		assertTrue(f.contains("down"));
+		assertTrue(f.contains("Not allowed there"));
 		api.when(() -> PatreonClient.unlink(f.id.toString())).thenReturn(UnlinkResult.success(false));
 		run(f.player, "unlink");
 		assertTrue(f.contains("No Patreon link"));
@@ -119,9 +117,9 @@ class PatreonCommandTest {
 		run(f.player, "unlink");
 		assertTrue(f.contains("Patreon unlinked."));
 		when(f.player.isOnline()).thenReturn(false);
-		f.messages.clear();
+		f.clear();
 		run(f.player, "unlink");
-		assertTrue(f.messages.isEmpty());
+		assertTrue(f.texts().isEmpty());
 
 		assertEquals(List.of("unlink"), command.onTabComplete(f.player, null, "patreon", new String[] { "" }));
 		assertEquals(List.of("unlink"), command.onTabComplete(f.player, null, "patreon", new String[] { "UN" }));

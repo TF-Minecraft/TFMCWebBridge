@@ -8,8 +8,11 @@ import org.bukkit.entity.Player;
 
 import net.tfminecraft.tfmcweb.Cache;
 import net.tfminecraft.tfmcweb.Cache.TokenCooldownGroup;
+import net.tfminecraft.tfmcweb.Texts.Reply;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.CosmeticMintStatus;
+import net.tfminecraft.tfmcweb.utils.SiteErrors;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 /**
  * Shared skin+drink mint cooldown (TFMCWeb-owned).
@@ -40,17 +43,14 @@ public final class TokenCooldownService {
 	}
 
 	/**
-	 * Check shared mint eligibility. Returns null if OK to mint, else player-facing error.
+	 * Check shared mint eligibility. Returns null if OK to mint, else what to tell the player.
 	 * Call only for scopes in {@link Cache#isSharedMintScope(String)}.
 	 */
-	public static String checkSharedMint(Player player, String scope) {
+	public static Reply checkSharedMint(Player player, String scope) {
 		String sc = scope == null ? "" : scope.trim().toLowerCase(Locale.ROOT);
 		int days = resolveCooldownDays(player);
 		if (days < 0) {
-			if ("drink".equals(sc)) {
-				return "Your rank cannot create drink tokens";
-			}
-			return "Your rank cannot create skin tokens";
+			return new Reply("drink".equals(sc) ? "token.rank-drink" : "token.rank-skin");
 		}
 		if (days == 0) {
 			return null;
@@ -59,7 +59,7 @@ public final class TokenCooldownService {
 		String uuid = player.getUniqueId().toString();
 		CosmeticMintStatus status = ProvinceSystemClient.getCosmeticMintStatus(uuid);
 		if (!status.ok) {
-			return status.error != null ? status.error : "Could not check mint cooldown.";
+			return SiteErrors.reply(status.error, "token.cooldown-unknown");
 		}
 		if (status.lastMintAt == null || status.lastMintAt.isBlank()) {
 			return null;
@@ -77,7 +77,7 @@ public final class TokenCooldownService {
 		if (!unlock.isAfter(now)) {
 			return null;
 		}
-		return "Skins and drinks share a cooldown: next in " + formatRemaining(now, unlock);
+		return new Reply("token.cooldown", Arg.text("time", formatRemaining(now, unlock)));
 	}
 
 	private static String normalizeIso(String raw) {

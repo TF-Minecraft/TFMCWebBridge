@@ -8,42 +8,35 @@ import org.bukkit.entity.Player;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
-import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import net.tfminecraft.tfmcweb.Texts;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 /**
- * Prefixed chat helpers, including click-to-copy codes.
+ * Chat lines with something to click. The click is added here, so no wording can change what it does.
  */
 public final class ChatMessages {
 
-	public static final String PREFIX = "\u00A7a[TFMCWeb] \u00A7r";
-
 	private ChatMessages() {}
 
-	public static void info(Player player, String message) {
-		player.sendMessage(PREFIX + message);
+	/** Shows a link as {@code {link}}. Only a real web address can be clicked. */
+	public static void sendOpenUrl(Player player, String key, String url) {
+		Component link = Component.text(url);
+		if (httpUrl(url)) {
+			link = link.decorate(TextDecoration.UNDERLINED)
+				.clickEvent(ClickEvent.openUrl(url))
+				.hoverEvent(HoverEvent.showText(Texts.component("site.open-hover")));
+		}
+		Texts.sendWith(player, url, key, Arg.component("link", link));
 	}
 
-	public static void error(Player player, String message) {
-		player.sendMessage(PREFIX + "\u00A7c" + message);
-	}
-
-	public static void sendOpenUrl(Player player, String label, String url) {
-		if (player == null || url == null || url.isBlank()) {
-			return;
-		}
-		if (label != null && !label.isEmpty()) {
-			player.sendMessage(PREFIX + label);
-		}
-		if (!httpUrl(url)) {
-			player.sendMessage(PREFIX + url);
-			return;
-		}
-		Component link = Component.text(url, NamedTextColor.AQUA)
-			.decorate(TextDecoration.UNDERLINED)
-			.clickEvent(ClickEvent.openUrl(url))
-			.hoverEvent(HoverEvent.showText(Component.text("Click to open")));
-		player.sendMessage(link);
+	/** Shows a code as {@code {code}} that copies to the clipboard when clicked. */
+	public static void sendCopyableCode(Player player, String key, String code) {
+		Component copy = Component.text(code)
+			.decorate(TextDecoration.BOLD)
+			.clickEvent(ClickEvent.copyToClipboard(code))
+			.hoverEvent(HoverEvent.showText(Texts.component("site.copy-hover")));
+		Texts.sendWith(player, code, key, Arg.component("code", copy));
 	}
 
 	private static boolean httpUrl(String url) {
@@ -59,24 +52,5 @@ public final class ChatMessages {
 		} catch (IllegalArgumentException e) {
 			return false;
 		}
-	}
-
-	public static void sendCopyableCode(Player player, String intro, String code) {
-		if (intro != null && !intro.isEmpty()) {
-			player.sendMessage(PREFIX + intro);
-		}
-		if (code == null || code.isEmpty()) {
-			return;
-		}
-
-		Component label = Component.text("Code: ", NamedTextColor.GRAY);
-		Component codeComp = Component.text(code, NamedTextColor.AQUA)
-				.decorate(TextDecoration.BOLD)
-				.clickEvent(ClickEvent.copyToClipboard(code))
-				.hoverEvent(HoverEvent.showText(Component.text("Click to copy")));
-		Component hint = Component.text(" (click to copy)", NamedTextColor.DARK_GRAY)
-				.decorate(TextDecoration.ITALIC);
-
-		player.sendMessage(Component.empty().append(label).append(codeComp).append(hint));
 	}
 }

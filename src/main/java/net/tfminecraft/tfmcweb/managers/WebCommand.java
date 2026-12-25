@@ -9,7 +9,6 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -20,6 +19,7 @@ import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.tfmcweb.Cache;
 import net.tfminecraft.tfmcweb.TFMCWeb;
+import net.tfminecraft.tfmcweb.Texts;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.IdentityStatus;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.SimpleResult;
@@ -28,6 +28,8 @@ import net.tfminecraft.tfmcweb.entitlements.PlayerMetaSyncService;
 import net.tfminecraft.tfmcweb.gate.DiscordGateService;
 import net.tfminecraft.tfmcweb.luckperms.LuckPermsBridge;
 import net.tfminecraft.tfmcweb.patreon.PatreonRankWriter;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.SharedText;
 
 /**
  * Admin /web status|reload|lookup|unlink|reconcile|syncmeta.
@@ -71,17 +73,14 @@ public final class WebCommand implements CommandExecutor, TabCompleter {
 		this.luckPermsBridge = luckPermsBridge;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	@Override
 	public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
 		if (!sender.hasPermission("tfmcweb.admin")) {
-			sender.sendMessage(ChatColor.RED + "No permission.");
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 		if (args.length == 0) {
-			sender.sendMessage(ChatColor.YELLOW
-				+ "Usage: /web <status|reload|lookup|unlink|reconcile|syncmeta>");
+			Texts.send(sender, "web.usage");
 			return true;
 		}
 		String sub = args[0].toLowerCase(Locale.ROOT);
@@ -99,54 +98,50 @@ public final class WebCommand implements CommandExecutor, TabCompleter {
 			case "syncmeta":
 				return cmdSyncMeta(sender, args);
 			default:
-				sender.sendMessage(ChatColor.RED
-					+ "Unknown subcommand. Use status|reload|lookup|unlink|reconcile|syncmeta");
+				Texts.send(sender, "web.unknown");
 				return true;
 		}
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean cmdStatus(CommandSender sender) {
-		sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Checking API…");
+		Texts.send(sender, "web.checking");
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			SimpleResult ping = ProvinceSystemClient.ping();
 			Bukkit.getScheduler().runTask(plugin, () -> {
-				sender.sendMessage(ChatColor.GRAY + "api.base-url: "
-					+ (Cache.apiBaseUrl.isEmpty() ? "(unset)" : Cache.apiBaseUrl));
-				sender.sendMessage(ChatColor.GRAY + "plugin-key: "
-					+ (Cache.pluginKey.isEmpty() ? "(unset)" : "(set)"));
-				sender.sendMessage(ChatColor.GRAY + "link cache entries: " + linkCache.size());
-				sender.sendMessage(ChatColor.GRAY + "RPCharacters gate: "
-					+ (gateService.isRpcAvailable() ? "yes" : "no"));
-				sender.sendMessage(ChatColor.GRAY + "patreon: " + patreonStatus());
-				sender.sendMessage(ChatColor.GRAY + "luckperms-bridge: " + luckPermsBridgeStatus());
+				detail(sender, "api.base-url", Cache.apiBaseUrl.isEmpty() ? "(unset)" : Cache.apiBaseUrl);
+				detail(sender, "plugin-key", Cache.pluginKey.isEmpty() ? "(unset)" : "(set)");
+				detail(sender, "link cache entries", linkCache.size());
+				detail(sender, "RPCharacters gate", gateService.isRpcAvailable() ? "yes" : "no");
+				detail(sender, "patreon", patreonStatus());
+				detail(sender, "luckperms-bridge", luckPermsBridgeStatus());
 				if (ping.ok) {
-					sender.sendMessage(ChatColor.GREEN + "API reachable.");
+					Texts.send(sender, "web.reachable");
 				} else {
-					sender.sendMessage(ChatColor.RED + "API: "
-						+ (ping.error != null ? ping.error : "unreachable"));
+					Texts.send(sender, "web.unreachable",
+						Arg.text("reason", ping.error != null ? ping.error : "unreachable"));
 				}
 			});
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean cmdReload(CommandSender sender) {
 		if (plugin instanceof TFMCWeb) {
 			((TFMCWeb) plugin).reloadLocalConfig();
 		} else {
 			plugin.reloadConfig();
 		}
-		sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Config reloaded.");
-		sender.sendMessage(ChatColor.GRAY + "api.base-url="
-			+ (Cache.apiBaseUrl.isEmpty() ? "(unset)" : Cache.apiBaseUrl));
-		sender.sendMessage(ChatColor.GRAY + "patreon: " + patreonStatus());
-		sender.sendMessage(ChatColor.GRAY + "luckperms-bridge: " + luckPermsBridgeStatus());
-		sender.sendMessage(ChatColor.GRAY + "Pushing player-meta for online players…");
+		Texts.reload(plugin);
+		Texts.send(sender, "web.reloaded");
+		detail(sender, "api.base-url", Cache.apiBaseUrl.isEmpty() ? "(unset)" : Cache.apiBaseUrl);
+		detail(sender, "patreon", patreonStatus());
+		detail(sender, "luckperms-bridge", luckPermsBridgeStatus());
 		return true;
+	}
+
+	/** One line of a status list. */
+	private static void detail(CommandSender sender, String name, Object value) {
+		Texts.send(sender, "web.detail", Arg.text("name", name), Arg.text("value", value));
 	}
 
 	private String patreonStatus() {
@@ -161,69 +156,57 @@ public final class WebCommand implements CommandExecutor, TabCompleter {
 		return luckPermsBridge.statusDetail();
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean cmdSyncMeta(CommandSender sender, String[] args) {
 		if (args.length >= 2) {
 			OfflinePlayer target = resolvePlayer(args[1]);
 			if (target == null || target.getUniqueId() == null) {
-				sender.sendMessage(ChatColor.RED + "Unknown player.");
+				Texts.send(sender, SharedText.UNKNOWN_PLAYER, Arg.text("name", args[1]));
 				return true;
 			}
 			Player online = Bukkit.getPlayer(target.getUniqueId());
 			if (online == null || !online.isOnline()) {
-				sender.sendMessage(ChatColor.RED + "Player must be online to sync meta.");
+				Texts.send(sender, "web.sync-offline");
 				return true;
 			}
 			PlayerMetaSyncService.pushForPlayer(online);
-			sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Queued player-meta sync for "
-				+ online.getName() + ".");
+			Texts.send(sender, "web.sync-one", Arg.text("player", online.getName()));
 			return true;
 		}
 		PlayerMetaSyncService.pushAllOnlineAsync();
-		sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Queued player-meta sync for all online players.");
+		Texts.send(sender, "web.sync-all");
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean cmdLookup(CommandSender sender, String[] args) {
 		if (args.length < 2) {
-			sender.sendMessage(ChatColor.YELLOW + "Usage: /web lookup <player>");
+			Texts.send(sender, "web.lookup-usage");
 			return true;
 		}
 		OfflinePlayer target = resolvePlayer(args[1]);
 		if (target == null || target.getUniqueId() == null) {
-			sender.sendMessage(ChatColor.RED + "Unknown player.");
+			Texts.send(sender, SharedText.UNKNOWN_PLAYER, Arg.text("name", args[1]));
 			return true;
 		}
 		UUID uuid = target.getUniqueId();
 		LinkCache.Entry cached = linkCache.get(uuid);
-		sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Lookup " + args[1]
-			+ " (" + uuid + ")");
+		Texts.send(sender, "web.lookup", Arg.text("player", args[1]), Arg.text("uuid", uuid));
 		if (cached != null) {
-			sender.sendMessage(ChatColor.GRAY + "cache: linked=" + cached.linked
-				+ " eligible=" + cached.eligible
-				+ " in_grace=" + cached.inGrace
-				+ " grace_until=" + nullSafe(cached.graceUntil));
-			sender.sendMessage(discordUsernameLine(cached.discordUsername));
+			lookupState(sender, "cache", cached.linked, cached.eligible, cached.inGrace,
+				cached.graceUntil, cached.discordUsername);
 		} else {
-			sender.sendMessage(ChatColor.GRAY + "cache: (miss)");
+			Texts.send(sender, "web.lookup-uncached");
 		}
 
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			IdentityStatus status = ProvinceSystemClient.getIdentityStatus(uuid.toString());
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				if (!status.ok) {
-					sender.sendMessage(ChatColor.RED + "live status: " + status.error);
+					Texts.send(sender, "web.lookup-failed", Arg.text("reason", String.valueOf(status.error)));
 					return;
 				}
 				linkCache.putFromStatus(uuid, status);
-				sender.sendMessage(ChatColor.GRAY + "live: linked=" + status.linked
-					+ " eligible=" + status.eligible
-					+ " in_grace=" + status.inGrace
-					+ " grace_until=" + nullSafe(status.graceUntil));
-				sender.sendMessage(discordUsernameLine(status.discordUsername));
+				lookupState(sender, "live", status.linked, status.eligible, status.inGrace,
+					status.graceUntil, status.discordUsername);
 				Player online = Bukkit.getPlayer(uuid);
 				if (online != null && online.isOnline()) {
 					gateService.applyGate(online, status.eligible);
@@ -233,25 +216,23 @@ public final class WebCommand implements CommandExecutor, TabCompleter {
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean cmdUnlink(CommandSender sender, String[] args) {
 		if (args.length < 2) {
-			sender.sendMessage(ChatColor.YELLOW + "Usage: /web unlink <player>");
+			Texts.send(sender, "web.unlink-usage");
 			return true;
 		}
 		OfflinePlayer target = resolvePlayer(args[1]);
 		if (target == null || target.getUniqueId() == null) {
-			sender.sendMessage(ChatColor.RED + "Unknown player.");
+			Texts.send(sender, SharedText.UNKNOWN_PLAYER, Arg.text("name", args[1]));
 			return true;
 		}
 		UUID uuid = target.getUniqueId();
-		sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Unlinking " + args[1] + "…");
+		Texts.send(sender, "web.unlinking", Arg.text("player", args[1]));
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			SimpleResult result = ProvinceSystemClient.unlinkDiscord(uuid.toString());
 			Bukkit.getScheduler().runTask(plugin, () -> {
 				if (!result.ok) {
-					sender.sendMessage(ChatColor.RED + "Unlink failed: " + result.error);
+					Texts.send(sender, "web.unlink-failed", Arg.text("reason", String.valueOf(result.error)));
 					return;
 				}
 				linkCache.putUnlinked(uuid);
@@ -261,18 +242,15 @@ public final class WebCommand implements CommandExecutor, TabCompleter {
 				} else {
 					gateService.applyGate(uuid, false);
 				}
-				sender.sendMessage(ChatColor.GREEN + "Unlinked " + args[1] + ".");
+				Texts.send(sender, "web.unlinked", Arg.text("player", args[1]));
 			});
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean cmdReconcile(CommandSender sender) {
 		List<Player> online = new ArrayList<>(Bukkit.getOnlinePlayers());
-		sender.sendMessage(ChatColor.GREEN + "[TFMCWeb] Reconciling "
-			+ online.size() + " online player(s)…");
+		Texts.send(sender, "web.reconciling", Arg.text("count", online.size()));
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			int ok = 0;
 			int fail = 0;
@@ -302,8 +280,7 @@ public final class WebCommand implements CommandExecutor, TabCompleter {
 				for (Runnable r : applies) {
 					r.run();
 				}
-				sender.sendMessage(ChatColor.GREEN + "Reconcile done: ok="
-					+ okFinal + " fail=" + failFinal);
+				Texts.send(sender, "web.reconciled", Arg.text("ok", okFinal), Arg.text("failed", failFinal));
 			});
 		});
 		return true;
@@ -326,11 +303,16 @@ public final class WebCommand implements CommandExecutor, TabCompleter {
 		return s == null || s.isBlank() ? "-" : s;
 	}
 
-	/** Chat line for the command sender. Blank names stay visible as "-". */
-	@SuppressWarnings("deprecation")
-	static String discordUsernameLine(String username) {
-		return ChatColor.GRAY + "Discord username: "
-			+ ChatColor.AQUA + nullSafe(username);
+	/** Two chat lines for the command sender. Blank values stay visible as "-". */
+	private static void lookupState(CommandSender sender, String source, boolean linked, boolean eligible,
+			boolean inGrace, String graceUntil, String discordUsername) {
+		Texts.send(sender, "web.lookup-state",
+			Arg.text("source", source),
+			Arg.text("linked", linked),
+			Arg.text("eligible", eligible),
+			Arg.text("in-grace", inGrace),
+			Arg.text("grace-until", nullSafe(graceUntil)));
+		Texts.send(sender, "web.lookup-name", Arg.text("name", nullSafe(discordUsername)));
 	}
 
 	@Override

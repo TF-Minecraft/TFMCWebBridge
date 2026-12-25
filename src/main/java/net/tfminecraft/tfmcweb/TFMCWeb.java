@@ -7,12 +7,12 @@ import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.tfmcweb.cache.LinkCache;
+import net.tfminecraft.tfmcweb.entitlements.MetaResync;
+import net.tfminecraft.tfmcweb.entitlements.PlayerMetaSyncService;
 import net.tfminecraft.tfmcweb.gate.DiscordGateService;
 import net.tfminecraft.tfmcweb.listeners.PlayerJoinListener;
 import net.tfminecraft.tfmcweb.loaders.ConfigLoader;
 import net.tfminecraft.tfmcweb.luckperms.LuckPermsBridge;
-import net.tfminecraft.tfmcweb.entitlements.MetaResync;
-import net.tfminecraft.tfmcweb.entitlements.PlayerMetaSyncService;
 import net.tfminecraft.tfmcweb.managers.BanMirrorPoller;
 import net.tfminecraft.tfmcweb.managers.LinkDiscordCommand;
 import net.tfminecraft.tfmcweb.managers.PatreonCommand;
@@ -39,8 +39,12 @@ public class TFMCWeb extends JavaPlugin {
 	@Override
 	public void onEnable() {
 		plugin = this;
-		if (!getDataFolder().exists()) {
-			getDataFolder().mkdirs();
+		try {
+			Texts.load(this);
+		} catch (LinkageError tooOld) {
+			getLogger().severe("TFMCWeb requires TLibs 2.9.0 or newer; disabling.");
+			Bukkit.getPluginManager().disablePlugin(this);
+			return;
 		}
 		saveDefaultConfigFile();
 		reloadLocalConfig();
