@@ -173,6 +173,9 @@ class TextsTest {
 	@Test
 	void failingTextsAreLoggedAndNeverThrown() throws Exception {
 		PluginMessages broken = mock(PluginMessages.class);
+		Message blank = PluginMessages.bundled(TFMCWeb.class).text(" ", MessageType.ERROR);
+		when(broken.shared(eq(SharedText.NO_PERMISSION), any(Arg[].class))).thenReturn(blank);
+		when(broken.shared(eq(SharedText.PLAYERS_ONLY), any(Arg[].class))).thenThrow(new IllegalStateException("style"));
 		doThrow(new IllegalStateException("disk")).when(broken).reload();
 		when(broken.get(anyString(), any(MessageType.class), any(Arg[].class))).thenThrow(new IllegalStateException("text"));
 		try (var factory = mockStatic(PluginMessages.class)) {
@@ -183,8 +186,11 @@ class TextsTest {
 		Texts.reload(plugin);
 		Texts.send(player, "discord.unlinked");
 		assertEquals(Component.empty(), Texts.component("site.copy-hover"));
+		Texts.send(player, SharedText.NO_PERMISSION);
+		Texts.send(player, SharedText.PLAYERS_ONLY);
+		verify(player, never()).sendMessage(any(Component.class));
 		assertEquals(List.of(), said());
-		assertEquals(4, logged.size(), logged.toString());
+		assertEquals(5, logged.size(), logged.toString());
 	}
 
 	@Test

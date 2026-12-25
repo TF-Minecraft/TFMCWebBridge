@@ -79,9 +79,13 @@ public final class Texts {
 
 	/** Sends wording every plugin shares, without its sound: these commands never had one. */
 	public static void send(CommandSender to, SharedText text, Arg... args) {
-		Component shown = messages.shared(text, args).component();
-		if (!Component.empty().equals(shown)) {
-			to.sendMessage(shown);
+		try {
+			Message message = messages.shared(text, args);
+			if (!message.plain().isBlank()) {
+				to.sendMessage(message.component());
+			}
+		} catch (RuntimeException failed) {
+			warn(text.name(), failed);
 		}
 	}
 
