@@ -2,10 +2,8 @@ package net.tfminecraft.tfmcweb.managers;
 
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.contains;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
-import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.util.UUID;
@@ -17,6 +15,8 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.MockedStatic;
 
@@ -24,21 +24,34 @@ import net.tfminecraft.tfmcweb.api.ProvinceSystemClient;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.IdentityStatus;
 import net.tfminecraft.tfmcweb.cache.LinkCache;
 import net.tfminecraft.tfmcweb.gate.DiscordGateService;
+import net.tfminecraft.tlibs.feedback.MessageType;
+import net.tfminecraft.tlibs.feedback.SentMessages;
 
 class WebCommandTest {
 
-	@Test
-	void lookupLineNamesTheDiscordUserForTheSender() {
-		String line = WebCommand.discordUsernameLine("ada_stone");
-		assertTrue(line.contains("Discord username:"));
-		assertTrue(line.contains("ada_stone"));
+	private SentMessages sent;
+
+	@BeforeEach
+	void record() {
+		sent = SentMessages.record();
+	}
+
+	@AfterEach
+	void stop() {
+		sent.close();
 	}
 
 	@Test
-	void lookupLineShowsABlankWhenTheUsernameIsMissing() {
-		String line = WebCommand.discordUsernameLine("  ");
-		assertTrue(line.contains("Discord username:"));
-		assertTrue(line.endsWith("-"));
+	void lookupShowsADashWhenTheUsernameIsMissing() throws Exception {
+		try (CommandFixture f = new CommandFixture()) {
+			f.permissions(f.console, true);
+			f.cache.putLinked(f.id, "111", "  ");
+			f.api.when(() -> ProvinceSystemClient.getIdentityStatus(f.id.toString()))
+				.thenReturn(IdentityStatus.fail("down"));
+			new WebCommand(f.plugin, f.cache, f.gate)
+				.onCommand(f.console, null, "web", new String[] { "lookup", "Ada" });
+			assertTrue(f.contains("Discord username: -"));
+		}
 	}
 
 	@Test
@@ -67,8 +80,7 @@ class WebCommandTest {
 			command.onCommand(sender, mock(Command.class), "web", new String[] { "lookup", "Ada" });
 		}
 
-		verify(sender).sendMessage(contains("Discord username:"));
-		verify(sender).sendMessage(contains("ada_stone"));
+		sent.assertSent(sender, MessageType.LIST, "Discord username: ada_stone");
 	}
 
 	@Test
@@ -117,7 +129,6 @@ class WebCommandTest {
 			command.onCommand(sender, mock(Command.class), "web", new String[] { "lookup", "Ada" });
 		}
 
-		verify(sender).sendMessage(contains("Discord username:"));
-		verify(sender).sendMessage(contains("ada_stone"));
+		sent.assertSent(sender, MessageType.LIST, "Discord username: ada_stone");
 	}
 }

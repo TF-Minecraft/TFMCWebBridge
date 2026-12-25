@@ -1,0 +1,260 @@
+# Every text TFMCWeb shows to players and staff. Keys and placeholders in {braces} must stay.
+# A text set to "" is not shown, except the ones that hold a code, a link or a warning: they are always shown.
+# "sound: none" is there because these commands never made a sound.
+
+# Used by several commands.
+site:
+  # A reason written by the website, such as "Link Discord in-game with /linkdiscord first".
+  refused:
+    type: error
+    sound: none
+    text: "{reason}"
+  # How long the code or link above still works.
+  expires:
+    type: info
+    text: "Expires in <val>~{time}"
+  expired:
+    type: info
+    text: "Expired"
+  # Shown when the mouse is over a code or a link.
+  copy-hover: "<hint>Click to copy"
+  open-hover: "<hint>Click to open"
+
+# /linkdiscord and /unlinkdiscord.
+discord:
+  code:
+    type: info
+    text: "Your Discord link code: <val>{code}</val> <hint>(click to copy)"
+  how-to:
+    type: info
+    text: "In Discord, run <accent>/linkdiscord <code></accent> with that code in any channel on the server."
+  already-linked:
+    type: info
+    text: "Already linked with Discord user <accent>{name}"
+  already-linked-unnamed:
+    type: info
+    text: "Already linked."
+  link-failed:
+    type: error
+    sound: none
+    text: "Your link code could not be created. Try again later."
+  linked:
+    type: success
+    text: "Discord linked successfully with <accent>{name}"
+  linked-unnamed:
+    type: success
+    text: "Discord linked successfully."
+  unlinked:
+    type: success
+    text: "Discord unlinked. Use <accent>/linkdiscord</accent> to link again."
+  unlink-failed:
+    type: error
+    sound: none
+    text: "Discord could not be unlinked. Try again later."
+
+# /patreon.
+patreon:
+  usage:
+    type: usage
+    text: "Usage: <accent>/patreon [unlink]"
+  status-failed:
+    type: error
+    sound: none
+    text: "Could not check your Patreon status. Try again later."
+  not-linked:
+    type: info
+    text: "Patreon: <warning>not linked"
+  link:
+    type: info
+    text: "Link your Patreon account: <accent>{link}"
+  link-failed:
+    type: error
+    sound: none
+    text: "Your Patreon link could not be created. Try again later."
+  linked:
+    type: info
+    text: "Patreon: <success>linked"
+  name:
+    type: info
+    text: "Patreon name: <val>{name}"
+  tier:
+    type: info
+    text: "Tier: <val>{tier}"
+  no-tier:
+    type: info
+    text: "Tier: <val>none"
+  grace:
+    type: info
+    text: "Grace until: <val>{date}"
+  unlinked:
+    type: success
+    text: "Patreon unlinked."
+  nothing-linked:
+    type: info
+    text: "No Patreon link on this account."
+  unlink-failed:
+    type: error
+    sound: none
+    text: "Patreon could not be unlinked. Try again later."
+
+# /token create.
+token:
+  usage:
+    type: usage
+    text: "Usage: <accent>{command}"
+  disabled:
+    type: error
+    sound: none
+    text: "Tokens can't be created on this server."
+  not-available:
+    type: error
+    sound: none
+    text: "This token type is not available on this server. Use <accent>{command}"
+  rank-skin:
+    type: error
+    sound: none
+    text: "Your rank cannot create skin tokens"
+  rank-drink:
+    type: error
+    sound: none
+    text: "Your rank cannot create drink tokens"
+  cooldown:
+    type: error
+    sound: none
+    text: "Skins and drinks share a cooldown: next in <val>{time}"
+  cooldown-unknown:
+    type: error
+    sound: none
+    text: "Could not check your token cooldown. Try again later."
+  failed:
+    type: error
+    sound: none
+    text: "Your token could not be created. Try again later."
+  skin-code:
+    type: info
+    text: "Your skins upload code: <val>{code}</val> <hint>(click to copy)"
+  skin-how-to:
+    type: info
+    text: "Redeem on the skins website."
+  staff-skin-code:
+    type: info
+    text: "Your staff skins code: <val>{code}</val> <hint>(click to copy)"
+  staff-skin-how-to:
+    type: info
+    text: "Redeem on the skins website. Choose category and scroll; applies to the curated pack (no Discord review)."
+  drink-code:
+    type: info
+    text: "Your drink code: <val>{code}</val> <hint>(click to copy)"
+  drink-how-to:
+    type: info
+    text: "Redeem on the website <accent>/drinks</accent> page."
+  profile-code:
+    type: info
+    text: "Your profile code: <val>{code}</val> <hint>(click to copy)"
+  profile-how-to:
+    type: info
+    text: "Redeem on the website <accent>/profile</accent> page (optional <val>Remember me</val> keeps you signed in <val>30</val> days)."
+
+# /token resetcooldowns, for staff.
+cooldowns:
+  usage:
+    type: staff
+    text: "Usage: <accent>/token resetcooldowns <player>"
+  reset:
+    type: staff
+    text: "Reset shared skin/drink token cooldown for <accent>{player}</accent>."
+  failed:
+    type: staff
+    text: "<error>Could not reset cooldowns: {reason}"
+
+# /warning. Only "received" goes to the warned player, the rest is for staff.
+warning:
+  received:
+    type: warning
+    text: "<bold>Warning:</bold> {reason}"
+  usage:
+    type: staff
+    text: "Usage: <accent>/warning <player> <reason>"
+  reason-needed:
+    type: staff
+    text: "<error>Reason is required."
+  issued:
+    type: staff
+    text: "Warning issued to <accent>{player}</accent>."
+  not-stored:
+    type: staff
+    text: "<error>Warning store failed: {reason}"
+  not-mirrored:
+    type: staff
+    text: "<warning>Stored; no Discord link (DM skipped)."
+
+# /web, for staff.
+web:
+  usage:
+    type: staff
+    text: "Usage: <accent>/web <status|reload|lookup|unlink|reconcile|syncmeta>"
+  unknown:
+    type: staff
+    text: "<error>Unknown subcommand.</error> Use <accent>status|reload|lookup|unlink|reconcile|syncmeta"
+  checking:
+    type: staff
+    text: "Checking API…"
+  # One line of /web status and /web reload.
+  detail:
+    type: list
+    text: "{name}: <val>{value}"
+  reachable:
+    type: staff
+    text: "<success>API reachable."
+  unreachable:
+    type: staff
+    text: "<error>API: {reason}"
+  reloaded:
+    type: staff
+    text: "Config reloaded. Pushing player-meta for online players…"
+  sync-offline:
+    type: staff
+    text: "<error>Player must be online to sync meta."
+  sync-one:
+    type: staff
+    text: "Queued player-meta sync for <accent>{player}</accent>."
+  sync-all:
+    type: staff
+    text: "Queued player-meta sync for all online players."
+  lookup-usage:
+    type: staff
+    text: "Usage: <accent>/web lookup <player>"
+  lookup:
+    type: staff
+    text: "Lookup <accent>{player}</accent> (<val>{uuid}</val>)"
+  # {source} is "cache" or "live".
+  lookup-state:
+    type: list
+    text: "{source}: linked=<val>{linked}</val> eligible=<val>{eligible}</val> in_grace=<val>{in-grace}</val> grace_until=<val>{grace-until}"
+  lookup-uncached:
+    type: list
+    text: "cache: (miss)"
+  lookup-name:
+    type: list
+    text: "Discord username: <val>{name}"
+  lookup-failed:
+    type: staff
+    text: "<error>live status: {reason}"
+  unlink-usage:
+    type: staff
+    text: "Usage: <accent>/web unlink <player>"
+  unlinking:
+    type: staff
+    text: "Unlinking <accent>{player}</accent>…"
+  unlinked:
+    type: staff
+    text: "<success>Unlinked</success> <accent>{player}</accent>."
+  unlink-failed:
+    type: staff
+    text: "<error>Unlink failed: {reason}"
+  reconciling:
+    type: staff
+    text: "Reconciling online players: <val>{count}</val>…"
+  reconciled:
+    type: staff
+    text: "Reconcile done: ok=<val>{ok}</val> fail=<val>{failed}"

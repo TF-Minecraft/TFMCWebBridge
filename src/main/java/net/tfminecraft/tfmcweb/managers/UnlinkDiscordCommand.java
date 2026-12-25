@@ -3,7 +3,6 @@ package net.tfminecraft.tfmcweb.managers;
 import java.util.List;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -11,10 +10,12 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import net.tfminecraft.tfmcweb.Texts;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient;
 import net.tfminecraft.tfmcweb.cache.LinkCache;
 import net.tfminecraft.tfmcweb.gate.DiscordGateService;
-import net.tfminecraft.tfmcweb.utils.ChatMessages;
+import net.tfminecraft.tfmcweb.utils.SiteErrors;
+import net.tfminecraft.tlibs.feedback.SharedText;
 
 /**
  * /unlinkdiscord — remove Discord link for this Minecraft UUID (async HTTP).
@@ -40,12 +41,10 @@ public final class UnlinkDiscordCommand implements CommandExecutor, TabCompleter
 		return List.of();
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	@Override
 	public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
 		if (!(sender instanceof Player)) {
-			sender.sendMessage(ChatColor.RED + "Players only.");
+			Texts.send(sender, SharedText.PLAYERS_ONLY);
 			return true;
 		}
 
@@ -59,19 +58,12 @@ public final class UnlinkDiscordCommand implements CommandExecutor, TabCompleter
 					return;
 				}
 				if (!result.ok) {
-					ChatMessages.error(
-						player,
-						result.error != null ? result.error : "Unlink failed."
-					);
+					Texts.send(player, SiteErrors.reply(result.error, "discord.unlink-failed"));
 					return;
 				}
 				linkCache.putUnlinked(player.getUniqueId());
 				gateService.applyGate(player, false);
-				ChatMessages.info(
-					player,
-					"Discord unlinked. Use " + ChatColor.AQUA + "/linkdiscord"
-						+ ChatColor.GRAY + " to link again."
-				);
+				Texts.send(player, "discord.unlinked");
 			});
 		});
 		return true;

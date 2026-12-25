@@ -43,30 +43,30 @@ class PlayerAndAdminCommandsTest {
     }
 
     @Test void linkShowsCodesFailuresOrExistingIdentityAndIgnoresOfflinePlayer() {
-        var cmd=new LinkDiscordCommand(f.plugin,f.cache,f.gate);run(cmd,f.console);assertTrue(f.contains("Players only"));
-        for(CodeResult result:List.of(CodeResult.fail(null),CodeResult.fail("backend"),CodeResult.alreadyLinked(" AdaDiscord "),CodeResult.alreadyLinked(" "),CodeResult.success("ABC",Instant.now().plusSeconds(4000).toString()),CodeResult.success("ABC",null))){
-            f.messages.clear();f.api.when(()->ProvinceSystemClient.startDiscordLink(f.id.toString(),"Ada")).thenReturn(result);run(cmd,f.player);
-            assertTrue(f.contains(!result.ok?result.error==null?"Link failed":"backend":result.alreadyLinked?"Already linked":"Discord link code"));
+        var cmd=new LinkDiscordCommand(f.plugin,f.cache,f.gate);run(cmd,f.console);assertTrue(f.contains("Only players can use this command."));
+        for(CodeResult result:List.of(CodeResult.fail(null),CodeResult.fail("Told by the site"),CodeResult.alreadyLinked(" AdaDiscord "),CodeResult.alreadyLinked(" "),CodeResult.success("ABC",Instant.now().plusSeconds(4000).toString()),CodeResult.success("ABC",null))){
+            f.clear();f.api.when(()->ProvinceSystemClient.startDiscordLink(f.id.toString(),"Ada")).thenReturn(result);run(cmd,f.player);
+            assertTrue(f.contains(!result.ok?result.error==null?"link code could not be created":"Told by the site":result.alreadyLinked?"Already linked":"Discord link code"));
             if(result.alreadyLinked)assertTrue(f.cache.isEligible(f.id));
         }
-        f.messages.clear();when(f.player.isOnline()).thenReturn(false);run(cmd,f.player);assertTrue(f.messages.isEmpty());verify(f.gate,times(2)).applyGate(f.player,true);
+        f.clear();when(f.player.isOnline()).thenReturn(false);run(cmd,f.player);assertTrue(f.texts().isEmpty());verify(f.gate,times(2)).applyGate(f.player,true);
     }
     @Test void unlinkUpdatesCacheAndGateOnlyWhenSuccessfulAndOnline() {
-        var cmd=new UnlinkDiscordCommand(f.plugin,f.cache,f.gate);run(cmd,f.console);assertTrue(f.contains("Players only"));
-        for(SimpleResult result:List.of(SimpleResult.fail(null),SimpleResult.fail("backend"),SimpleResult.success())){
-            f.messages.clear();f.cache.putLinked(f.id,"d","name");f.api.when(()->ProvinceSystemClient.unlinkDiscord(f.id.toString())).thenReturn(result);run(cmd,f.player);
-            assertEquals(result.ok,!f.cache.isEligible(f.id));assertTrue(f.contains(result.ok?"Discord unlinked":result.error==null?"Unlink failed":"backend"));
+        var cmd=new UnlinkDiscordCommand(f.plugin,f.cache,f.gate);run(cmd,f.console);assertTrue(f.contains("Only players can use this command."));
+        for(SimpleResult result:List.of(SimpleResult.fail(null),SimpleResult.fail("Told by the site"),SimpleResult.success())){
+            f.clear();f.cache.putLinked(f.id,"d","name");f.api.when(()->ProvinceSystemClient.unlinkDiscord(f.id.toString())).thenReturn(result);run(cmd,f.player);
+            assertEquals(result.ok,!f.cache.isEligible(f.id));assertTrue(f.contains(result.ok?"Discord unlinked":result.error==null?"could not be unlinked":"Told by the site"));
         }
-        f.messages.clear();when(f.player.isOnline()).thenReturn(false);run(cmd,f.player);assertTrue(f.messages.isEmpty());verify(f.gate).applyGate(f.player,false);
+        f.clear();when(f.player.isOnline()).thenReturn(false);run(cmd,f.player);assertTrue(f.texts().isEmpty());verify(f.gate).applyGate(f.player,false);
     }
     @Test void warningsValidateTargetsAndMirrorCachedOrFetchedIdentity() {
-        var cmd=new WarningCommand(f.plugin,f.cache);run(cmd,f.console,"Ada","reason");assertTrue(f.contains("No permission"));
+        var cmd=new WarningCommand(f.plugin,f.cache);run(cmd,f.console,"Ada","reason");assertTrue(f.contains("don't have permission"));
         f.permissions(f.console,true);f.permissions(f.player,true);run(cmd,f.console);assertTrue(f.contains("Usage:"));
-        run(cmd,f.console," ","reason");run(cmd,f.console,"missing","reason");assertTrue(f.contains("Unknown player"));
+        run(cmd,f.console," ","reason");run(cmd,f.console,"missing","reason");assertTrue(f.contains("No player found called"));
         run(cmd,f.console,"Ada"," ");assertTrue(f.contains("Reason is required"));
         f.api.when(()->ProvinceSystemClient.postWarning(anyString(),anyString(),nullable(String.class),anyString(),nullable(String.class),anyString())).thenReturn(MirrorResult.success(true));
         f.cache.putLinked(f.id,"cached","name");run(cmd,f.player,"Ada","reason","words");
-        f.api.verify(()->ProvinceSystemClient.postWarning(f.id.toString(),"reason words",f.id.toString(),"Ada","cached","Ada"));assertTrue(f.contains("[Warning]"));
+        f.api.verify(()->ProvinceSystemClient.postWarning(f.id.toString(),"reason words",f.id.toString(),"Ada","cached","Ada"));assertTrue(f.contains("Warning: reason words"));
         var expectedIdentity0=IdentityStatus.fromJson("{\"discord_user_id\":\"fetched\"}");
         f.cache.clear(f.id);f.api.when(()->ProvinceSystemClient.getIdentityStatus(f.id.toString())).thenReturn(expectedIdentity0);
         f.api.when(()->ProvinceSystemClient.postWarning(anyString(),anyString(),nullable(String.class),anyString(),nullable(String.class),anyString())).thenReturn(MirrorResult.success(false));
@@ -77,7 +77,7 @@ class PlayerAndAdminCommandsTest {
         run(cmd,f.console,"old","warning");assertTrue(f.contains("Warning store failed"));
     }
     @Test void webValidatesCommandsReloadsBothPluginKindsAndReportsStatus() {
-        var cmd=new WebCommand(f.plugin,f.cache,f.gate);run(cmd,f.console,"status");assertTrue(f.contains("No permission"));f.permissions(f.console,true);
+        var cmd=new WebCommand(f.plugin,f.cache,f.gate);run(cmd,f.console,"status");assertTrue(f.contains("don't have permission"));f.permissions(f.console,true);
         run(cmd,f.console);run(cmd,f.console,"unknown");assertTrue(f.contains("Usage:"));assertTrue(f.contains("Unknown subcommand"));
         Cache.apiBaseUrl="";Cache.pluginKey="";f.api.when(ProvinceSystemClient::ping).thenReturn(SimpleResult.success());run(cmd,f.console,"status");assertTrue(f.contains("API reachable"));assertTrue(f.contains("writer=off"));
         Cache.apiBaseUrl="local";Cache.pluginKey="key";when(f.gate.isRpcAvailable()).thenReturn(true);
@@ -88,7 +88,7 @@ class PlayerAndAdminCommandsTest {
     @Test void webLookupAndUnlinkHandleOfflineUnknownFailuresAndGating() {
         var cmd=new WebCommand(f.plugin,f.cache,f.gate);f.permissions(f.console,true);
         for(String action:List.of("lookup","unlink")){
-            run(cmd,f.console,action);assertTrue(f.contains("Usage:"));run(cmd,f.console,action," ");run(cmd,f.console,action,"missing");assertTrue(f.contains("Unknown player"));
+            run(cmd,f.console,action);assertTrue(f.contains("Usage:"));run(cmd,f.console,action," ");run(cmd,f.console,action,"missing");assertTrue(f.contains("No player found called"));
         }
         f.api.when(()->ProvinceSystemClient.getIdentityStatus(f.id.toString())).thenReturn(IdentityStatus.fail("down"));run(cmd,f.console,"lookup","Ada");assertTrue(f.contains("live status: down"));
         var status=IdentityStatus.fromJson("{\"eligible\":true,\"linked\":true,\"grace_until\":\"later\",\"discord_username\":\"Discord\"}");
@@ -97,8 +97,8 @@ class PlayerAndAdminCommandsTest {
         f.api.when(()->ProvinceSystemClient.unlinkDiscord(f.id.toString())).thenReturn(SimpleResult.success());run(cmd,f.console,"unlink","Ada");assertFalse(f.cache.isEligible(f.id));verify(f.gate).applyGate(f.player,false);
         OfflinePlayer offline=mock(OfflinePlayer.class);when(offline.getUniqueId()).thenReturn(f.id);f.bukkit.when(()->Bukkit.getOfflinePlayer("old")).thenReturn(offline);f.bukkit.when(()->Bukkit.getPlayer(f.id)).thenReturn(null);
         run(cmd,f.console,"unlink","old");verify(f.gate).applyGate(f.id,false);
-        f.messages.clear();run(cmd,f.console,"lookup","old");
-        assertTrue(f.messages.stream().anyMatch(message -> message.endsWith("Discord")));
+        f.clear();run(cmd,f.console,"lookup","old");
+        assertTrue(f.texts().stream().anyMatch(message -> message.endsWith("Discord")));
     }
     @Test void webReconcileAndMetaSyncUseOnlineSnapshotAndSummarizeFailures() {
         var cmd=new WebCommand(f.plugin,f.cache,f.gate);f.permissions(f.console,true);Player failed=mock(Player.class);UUID failedId=UUID.randomUUID();when(failed.getUniqueId()).thenReturn(failedId);
@@ -109,7 +109,7 @@ class PlayerAndAdminCommandsTest {
         run(cmd,f.console,"reconcile");assertTrue(f.contains("ok=1 fail=1"));assertTrue(f.cache.isEligible(f.id));
         try(var sync=mockStatic(PlayerMetaSyncService.class)){
             run(cmd,f.console,"syncmeta");sync.verify(PlayerMetaSyncService::pushAllOnlineAsync);
-            run(cmd,f.console,"syncmeta"," ");run(cmd,f.console,"syncmeta","missing");assertTrue(f.contains("Unknown player"));
+            run(cmd,f.console,"syncmeta"," ");run(cmd,f.console,"syncmeta","missing");assertTrue(f.contains("No player found called"));
             run(cmd,f.console,"syncmeta","Ada");sync.verify(()->PlayerMetaSyncService.pushForPlayer(f.player));
             when(f.player.isOnline()).thenReturn(false);run(cmd,f.console,"syncmeta","Ada");assertTrue(f.contains("must be online"));
         }

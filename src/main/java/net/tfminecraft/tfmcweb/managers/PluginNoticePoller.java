@@ -6,18 +6,18 @@ import java.util.UUID;
 import java.util.logging.Level;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitTask;
 
+import net.tfminecraft.tfmcweb.Texts;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.PluginNotice;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.PluginNoticesResult;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.SimpleResult;
 import net.tfminecraft.tfmcweb.cache.LinkCache;
 import net.tfminecraft.tfmcweb.gate.DiscordGateService;
-import net.tfminecraft.tfmcweb.utils.ChatMessages;
+import net.tfminecraft.tlibs.feedback.Arg;
 
 /**
  * Polls ProvinceSystem identity notices once per second.
@@ -73,8 +73,6 @@ public final class PluginNoticePoller {
 		Bukkit.getScheduler().runTask(plugin, () -> deliverAndAck(snapshot));
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private void deliverAndAck(List<PluginNotice> notices) {
 		List<Integer> toAck = new ArrayList<>();
 
@@ -97,13 +95,9 @@ public final class PluginNoticePoller {
 						gateService.applyGate(player, true);
 						String name = notice.discordUsername;
 						if (name != null && !name.isBlank()) {
-							ChatMessages.info(
-								player,
-								"Discord linked successfully with "
-									+ ChatColor.AQUA + name.trim()
-							);
+							Texts.send(player, "discord.linked", Arg.text("name", name.trim()));
 						} else {
-							ChatMessages.info(player, "Discord linked successfully.");
+							Texts.send(player, "discord.linked-unnamed");
 						}
 						toAck.add(Integer.valueOf(notice.id));
 					}

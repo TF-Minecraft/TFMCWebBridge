@@ -6,7 +6,6 @@ import java.util.List;
 import java.util.Locale;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.OfflinePlayer;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -16,11 +15,16 @@ import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import net.tfminecraft.tfmcweb.Cache;
+import net.tfminecraft.tfmcweb.Texts;
+import net.tfminecraft.tfmcweb.Texts.Reply;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.FeatureCodeResult;
 import net.tfminecraft.tfmcweb.api.ProvinceSystemClient.SimpleResult;
 import net.tfminecraft.tfmcweb.utils.ChatMessages;
 import net.tfminecraft.tfmcweb.utils.ExpiryFormat;
+import net.tfminecraft.tfmcweb.utils.SiteErrors;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.SharedText;
 
 /**
  * /token create … — scoped feature codes.
@@ -31,7 +35,6 @@ public final class TokenCommand implements CommandExecutor, TabCompleter {
 	private static final String PERM_CREATE = "tfmcweb.token.create";
 	private static final String PERM_CREATE_STAFF = "tfmcweb.token.create.staff";
 	private static final String PERM_RESET = "tfmcweb.token.resetcooldowns";
-	private static final String USAGE_RESET = "/token resetcooldowns <player>";
 
 	private final JavaPlugin plugin;
 
@@ -39,120 +42,73 @@ public final class TokenCommand implements CommandExecutor, TabCompleter {
 		this.plugin = plugin;
 	}
 
-	private static String usageCreate() {
-		List<String> parts = new ArrayList<>();
-		if (Cache.isTokenScopeEnabled("skin")) {
-			parts.add("skin");
+	/** The create command with the kinds this player may use here, or null when there is none. */
+	private static String createCommand(Player player) {
+		boolean canCreate = player.hasPermission(PERM_CREATE);
+		List<String> kinds = new ArrayList<>();
+		for (String kind : List.of("skin", "drink", "profile")) {
+			if (canCreate && Cache.isTokenScopeEnabled(kind)) {
+				kinds.add(kind);
+			}
 		}
-		if (Cache.isTokenScopeEnabled("drink")) {
-			parts.add("drink");
+		if (player.hasPermission(PERM_CREATE_STAFF) && Cache.isTokenScopeEnabled("skin_staff")) {
+			kinds.add("skin staff");
 		}
-		if (Cache.isTokenScopeEnabled("profile")) {
-			parts.add("profile");
-		}
-		if (Cache.isTokenScopeEnabled("skin_staff")) {
-			parts.add("skin staff");
-		}
-		if (parts.isEmpty()) {
-			return "/token create (disabled on this server)";
-		}
-		return "/token create <" + String.join("|", parts) + ">";
+		return kinds.isEmpty() ? null : "/token create <" + String.join("|", kinds) + ">";
 	}
 
-	private static boolean rejectIfScopeDisabled(Player player, String apiScope) {
-		if (Cache.isTokenScopeEnabled(apiScope)) {
-			return false;
-		}
-		if (Cache.tokenEnabledScopes.isEmpty()) {
-			ChatMessages.error(player, "Token minting is disabled on this server.");
+	/** Sends a text about the create command, or says that tokens can't be created here. */
+	private static void sendCreate(Player player, String key) {
+		String create = createCommand(player);
+		if (create == null) {
+			Texts.send(player, "token.disabled");
 		} else {
-			ChatMessages.error(
-				player,
-				"This token type is not available on this server. "
-					+ "Usage: " + usageCreate()
-			);
+			Texts.send(player, key, Arg.text("command", create));
 		}
-		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	@Override
 	public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-		if (args.length == 0) {
-			sendUsage(sender);
-			return true;
-		}
-
-		String sub = args[0].trim().toLowerCase(Locale.ROOT);
+		String sub = args.length == 0 ? "" : args[0].trim().toLowerCase(Locale.ROOT);
 		if ("resetcooldowns".equals(sub)) {
 			return handleResetCooldowns(sender, args);
 		}
 		if ("create".equals(sub)) {
 			return handleCreate(sender, args);
 		}
-
-		if (sender instanceof Player) {
-			ChatMessages.error((Player) sender, "Usage: " + usageCreate() + " or " + USAGE_RESET);
-		} else {
-			sender.sendMessage(ChatColor.RED + "Usage: " + USAGE_RESET);
-		}
+		sendUsage(sender);
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private void sendUsage(CommandSender sender) {
-		boolean canCreate = sender.hasPermission(PERM_CREATE) || sender.hasPermission(PERM_CREATE_STAFF);
+		boolean canCreate = sender instanceof Player
+			&& (sender.hasPermission(PERM_CREATE) || sender.hasPermission(PERM_CREATE_STAFF));
 		boolean canReset = sender.hasPermission(PERM_RESET);
-		if (sender instanceof Player) {
-			Player player = (Player) sender;
-			if (canCreate) {
-				ChatMessages.info(player, "Usage: " + ChatColor.AQUA + usageCreate());
-			}
-			if (canReset) {
-				ChatMessages.info(player, "Usage: " + ChatColor.AQUA + USAGE_RESET);
-			}
-			if (!canCreate && !canReset) {
-				ChatMessages.error(player, "You do not have permission to use /token.");
-			}
-			return;
+		if (canCreate) {
+			sendCreate((Player) sender, "token.usage");
 		}
 		if (canReset) {
-			sender.sendMessage(ChatColor.YELLOW + "Usage: " + USAGE_RESET);
-		} else {
-			sender.sendMessage(ChatColor.RED + "No permission.");
+			Texts.send(sender, "cooldowns.usage");
+		}
+		if (!canCreate && !canReset) {
+			Texts.send(sender, SharedText.NO_PERMISSION);
 		}
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handleResetCooldowns(CommandSender sender, String[] args) {
 		if (!sender.hasPermission(PERM_RESET)) {
-			if (sender instanceof Player) {
-				ChatMessages.error((Player) sender, "You do not have permission to reset cooldowns.");
-			} else {
-				sender.sendMessage(ChatColor.RED + "No permission.");
-			}
+			Texts.send(sender, SharedText.NO_PERMISSION);
 			return true;
 		}
 		if (args.length != 2) {
-			if (sender instanceof Player) {
-				ChatMessages.error((Player) sender, "Usage: " + USAGE_RESET);
-			} else {
-				sender.sendMessage(ChatColor.YELLOW + "Usage: " + USAGE_RESET);
-			}
+			Texts.send(sender, "cooldowns.usage");
 			return true;
 		}
 
 		OfflinePlayer target = resolvePlayer(args[1]);
 		if (target == null || target.getUniqueId() == null
 			|| (!target.hasPlayedBefore() && !target.isOnline())) {
-			if (sender instanceof Player) {
-				ChatMessages.error((Player) sender, "Unknown player.");
-			} else {
-				sender.sendMessage(ChatColor.RED + "Unknown player.");
-			}
+			Texts.send(sender, SharedText.UNKNOWN_PLAYER, Arg.text("name", args[1]));
 			return true;
 		}
 
@@ -165,120 +121,60 @@ public final class TokenCommand implements CommandExecutor, TabCompleter {
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
 			SimpleResult result = ProvinceSystemClient.resetCosmeticMintCooldowns(uuid, staffUuid);
 			Bukkit.getScheduler().runTask(plugin, () -> {
-				if (!result.ok) {
-					String err = result.error != null ? result.error : "Could not reset cooldowns.";
-					if (sender instanceof Player) {
-						Player p = (Player) sender;
-						if (p.isOnline()) {
-							ChatMessages.error(p, err);
-						}
-					} else {
-						sender.sendMessage(ChatColor.RED + err);
-					}
+				if (sender instanceof Player player && !player.isOnline()) {
 					return;
 				}
-				String msg = "Reset shared skin/drink mint cooldown for " + name + ".";
-				if (sender instanceof Player) {
-					Player p = (Player) sender;
-					if (p.isOnline()) {
-						ChatMessages.info(p, msg);
-					}
-				} else {
-					sender.sendMessage(ChatColor.GREEN + msg);
+				if (!result.ok) {
+					Texts.send(sender, "cooldowns.failed", Arg.text("reason", String.valueOf(result.error)));
+					return;
 				}
+				Texts.send(sender, "cooldowns.reset", Arg.text("player", name));
 			});
 		});
 		return true;
 	}
 
-	// Keep the existing legacy text representation, formatting, and exact-string comparisons.
-	@SuppressWarnings("deprecation")
 	private boolean handleCreate(CommandSender sender, String[] args) {
 		if (!(sender instanceof Player)) {
-			sender.sendMessage(ChatColor.RED + "Players only.");
+			Texts.send(sender, SharedText.PLAYERS_ONLY);
 			return true;
 		}
 		Player player = (Player) sender;
 		boolean canCreate = player.hasPermission(PERM_CREATE);
 		boolean canStaff = player.hasPermission(PERM_CREATE_STAFF);
 		if (!canCreate && !canStaff) {
-			ChatMessages.error(player, "You do not have permission to create a token.");
-			return true;
-		}
-		if (args.length < 2) {
-			ChatMessages.error(player, "Usage: " + usageCreate());
+			Texts.send(player, SharedText.NO_PERMISSION);
 			return true;
 		}
 
-		String kind = args[1].trim().toLowerCase(Locale.ROOT);
-		String apiScope;
-		boolean staffMint = false;
-
-		if ("profile".equals(kind)) {
-			if (args.length != 2) {
-				ChatMessages.error(player, "Usage: " + usageCreate());
-				return true;
-			}
-			if (!canCreate) {
-				ChatMessages.error(player, "You do not have permission to create a token.");
-				return true;
-			}
-			apiScope = "profile";
-		} else if ("drink".equals(kind)) {
-			if (args.length != 2) {
-				ChatMessages.error(player, "Usage: " + usageCreate());
-				return true;
-			}
-			if (!canCreate) {
-				ChatMessages.error(player, "You do not have permission to create a token.");
-				return true;
-			}
-			apiScope = "drink";
-		} else if ("skin".equals(kind)) {
-			if (args.length == 2) {
-				if (!canCreate) {
-					ChatMessages.error(player, "You do not have permission to create a token.");
-					return true;
-				}
-				apiScope = "skin";
-			} else if (args.length == 3
-				&& "staff".equalsIgnoreCase(args[2].trim())) {
-				if (!canStaff) {
-					ChatMessages.error(
-						player,
-						"You do not have permission to create a staff skins token."
-					);
-					return true;
-				}
-				apiScope = "skin_staff";
-				staffMint = true;
-			} else {
-				ChatMessages.error(player, "Usage: " + usageCreate());
-				return true;
-			}
-		} else {
-			ChatMessages.error(player, "Usage: " + usageCreate());
+		String kind = args.length < 2 ? "" : args[1].trim().toLowerCase(Locale.ROOT);
+		boolean staffSkin = "skin".equals(kind) && args.length == 3 && "staff".equalsIgnoreCase(args[2].trim());
+		boolean ordinary = List.of("skin", "drink", "profile").contains(kind) && args.length == 2;
+		if (!staffSkin && !ordinary) {
+			sendCreate(player, "token.usage");
 			return true;
 		}
-
-		if (rejectIfScopeDisabled(player, apiScope)) {
+		if (staffSkin ? !canStaff : !canCreate) {
+			Texts.send(player, SharedText.NO_PERMISSION);
+			return true;
+		}
+		String scope = staffSkin ? "skin_staff" : kind;
+		if (!Cache.isTokenScopeEnabled(scope)) {
+			sendCreate(player, "token.not-available");
 			return true;
 		}
 
 		String uuid = player.getUniqueId().toString();
-		final boolean staff = staffMint;
-		final String scope = apiScope;
 		Bukkit.getScheduler().runTaskAsynchronously(plugin, () -> {
-			if (Cache.isSharedMintScope(scope)) {
-				String cooldownError = TokenCooldownService.checkSharedMint(player, scope);
-				if (cooldownError != null) {
-					Bukkit.getScheduler().runTask(plugin, () -> {
-						if (player.isOnline()) {
-							ChatMessages.error(player, cooldownError);
-						}
-					});
-					return;
-				}
+			Reply refusal = Cache.isSharedMintScope(scope)
+				? TokenCooldownService.checkSharedMint(player, scope) : null;
+			if (refusal != null) {
+				Bukkit.getScheduler().runTask(plugin, () -> {
+					if (player.isOnline()) {
+						Texts.send(player, refusal);
+					}
+				});
+				return;
 			}
 
 			FeatureCodeResult result = ProvinceSystemClient.issueFeatureCode(uuid, scope);
@@ -287,55 +183,24 @@ public final class TokenCommand implements CommandExecutor, TabCompleter {
 					return;
 				}
 				if (!result.ok) {
-					ChatMessages.error(
-						player,
-						result.error != null ? result.error : "Could not create token."
-					);
+					Texts.send(player, SiteErrors.reply(result.error, "token.failed"));
 					return;
 				}
-				if (staff) {
-					ChatMessages.sendCopyableCode(
-						player,
-						"Your staff skins code (click to copy):",
-						result.code
-					);
-					ChatMessages.info(
-						player,
-						"Redeem on the skins website - choose category and scroll; "
-							+ "applies to the curated pack (no Discord review)."
-					);
-				} else if ("profile".equals(scope)) {
-					ChatMessages.sendCopyableCode(
-						player,
-						"Your profile code (click to copy):",
-						result.code
-					);
-					ChatMessages.info(
-						player,
-						"Redeem on the website /profile page (optional Remember me keeps you signed in 30 days)."
-					);
-				} else if ("drink".equals(scope)) {
-					ChatMessages.sendCopyableCode(
-						player,
-						"Your drink code (click to copy):",
-						result.code
-					);
-					ChatMessages.info(player, "Redeem on the website /drinks page.");
-				} else {
-					ChatMessages.sendCopyableCode(
-						player,
-						"Your skins upload code (click to copy):",
-						result.code
-					);
-					ChatMessages.info(player, "Redeem on the skins website.");
-				}
-				String expiry = ExpiryFormat.relativeLabel(result.expiresAt);
-				if (expiry != null) {
-					ChatMessages.info(player, expiry);
+				switch (scope) {
+					case "skin_staff" -> sendCode(player, "token.staff-skin-code", "token.staff-skin-how-to", result);
+					case "profile" -> sendCode(player, "token.profile-code", "token.profile-how-to", result);
+					case "drink" -> sendCode(player, "token.drink-code", "token.drink-how-to", result);
+					default -> sendCode(player, "token.skin-code", "token.skin-how-to", result);
 				}
 			});
 		});
 		return true;
+	}
+
+	private static void sendCode(Player player, String codeKey, String howToKey, FeatureCodeResult result) {
+		ChatMessages.sendCopyableCode(player, codeKey, result.code);
+		Texts.send(player, howToKey);
+		ExpiryFormat.send(player, result.expiresAt);
 	}
 
 	@Override

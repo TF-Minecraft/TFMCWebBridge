@@ -5,7 +5,6 @@ import java.util.List;
 import java.util.Locale;
 
 import org.bukkit.Bukkit;
-import org.bukkit.ChatColor;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
 import org.bukkit.command.CommandSender;
@@ -13,12 +12,16 @@ import org.bukkit.command.TabCompleter;
 import org.bukkit.entity.Player;
 import org.bukkit.plugin.java.JavaPlugin;
 
+import net.tfminecraft.tfmcweb.Texts;
 import net.tfminecraft.tfmcweb.api.PatreonClient;
 import net.tfminecraft.tfmcweb.api.PatreonClient.LinkStartResult;
 import net.tfminecraft.tfmcweb.api.PatreonClient.StatusResult;
 import net.tfminecraft.tfmcweb.api.PatreonClient.UnlinkResult;
 import net.tfminecraft.tfmcweb.utils.ChatMessages;
 import net.tfminecraft.tfmcweb.utils.ExpiryFormat;
+import net.tfminecraft.tfmcweb.utils.SiteErrors;
+import net.tfminecraft.tlibs.feedback.Arg;
+import net.tfminecraft.tlibs.feedback.SharedText;
 
 /**
  * /patreon — supporter status and unlink. HTTP stays off the main thread.
@@ -31,11 +34,10 @@ public final class PatreonCommand implements CommandExecutor, TabCompleter {
 		this.plugin = plugin;
 	}
 
-	@SuppressWarnings("deprecation")
 	@Override
 	public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
 		if (!(sender instanceof Player player)) {
-			sender.sendMessage(ChatColor.RED + "Players only.");
+			Texts.send(sender, SharedText.PLAYERS_ONLY);
 			return true;
 		}
 		if (args.length == 1 && "unlink".equals(args[0].toLowerCase(Locale.ROOT))) {
@@ -43,7 +45,7 @@ public final class PatreonCommand implements CommandExecutor, TabCompleter {
 			return true;
 		}
 		if (args.length != 0) {
-			ChatMessages.error(player, "Usage: /patreon [unlink]");
+			Texts.send(player, "patreon.usage");
 			return true;
 		}
 		status(player);
@@ -64,55 +66,37 @@ public final class PatreonCommand implements CommandExecutor, TabCompleter {
 		});
 	}
 
-	@SuppressWarnings("deprecation")
 	private void deliverStatus(Player player, StatusResult result, LinkStartResult link) {
 		if (!player.isOnline()) {
 			return;
 		}
 		if (!result.ok) {
-			ChatMessages.error(
-				player,
-				result.error != null ? result.error : "Could not check Patreon status."
-			);
+			Texts.send(player, SiteErrors.reply(result.error, "patreon.status-failed"));
 			return;
 		}
 		if (!result.linked) {
-			ChatMessages.info(player, "Patreon: " + ChatColor.YELLOW + "not linked");
+			Texts.send(player, "patreon.not-linked");
 			if (link == null || !link.ok) {
-				String error = link == null || link.error == null
-					? "Could not start Patreon link."
-					: link.error;
-				ChatMessages.error(player, error);
+				Texts.send(player, SiteErrors.reply(link == null ? null : link.error, "patreon.link-failed"));
 				return;
 			}
-			ChatMessages.sendOpenUrl(player, "Link your Patreon account:", link.authorizeUrl);
-			String expiry = ExpiryFormat.relativeLabel(link.expiresAt);
-			if (expiry != null) {
-				ChatMessages.info(player, expiry);
-			}
+			ChatMessages.sendOpenUrl(player, "patreon.link", link.authorizeUrl);
+			ExpiryFormat.send(player, link.expiresAt);
 			return;
 		}
-		ChatMessages.info(player, "Patreon: " + ChatColor.GREEN + "linked");
+		Texts.send(player, "patreon.linked");
 		if (result.patreonName != null) {
-			ChatMessages.info(player, "Patreon name: " + ChatColor.AQUA + result.patreonName);
+			Texts.send(player, "patreon.name", Arg.text("name", result.patreonName));
 		}
-		ChatMessages.info(player, "Tier: " + ChatColor.AQUA + tierLabel(result));
+		String tier = result.tierName != null ? result.tierName : result.tierKey;
+		if (tier != null) {
+			Texts.send(player, "patreon.tier", Arg.text("tier", tier));
+		} else {
+			Texts.send(player, "patreon.no-tier");
+		}
 		if (result.graceUntil != null) {
-			ChatMessages.info(player, "Grace until: " + ChatColor.AQUA + result.graceUntil);
+			Texts.send(player, "patreon.grace", Arg.text("date", ExpiryFormat.moment(result.graceUntil)));
 		}
-	}
-
-	private static String tierLabel(StatusResult result) {
-		if (result.tierName != null && result.tierKey != null) {
-			return result.tierName + " (" + result.tierKey + ")";
-		}
-		if (result.tierName != null) {
-			return result.tierName;
-		}
-		if (result.tierKey != null) {
-			return result.tierKey;
-		}
-		return "none";
 	}
 
 	private void unlink(Player player) {
@@ -128,14 +112,14 @@ public final class PatreonCommand implements CommandExecutor, TabCompleter {
 			return;
 		}
 		if (!result.ok) {
-			ChatMessages.error(player, result.error != null ? result.error : "Unlink failed.");
+			Texts.send(player, SiteErrors.reply(result.error, "patreon.unlink-failed"));
 			return;
 		}
 		if (!result.unlinked) {
-			ChatMessages.info(player, "No Patreon link on this account.");
+			Texts.send(player, "patreon.nothing-linked");
 			return;
 		}
-		ChatMessages.info(player, "Patreon unlinked.");
+		Texts.send(player, "patreon.unlinked");
 	}
 
 	@Override

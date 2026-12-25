@@ -40,6 +40,12 @@ class TFMCWebLifecycleTest {
             spy.onDisable();verify(pollers.constructed().getLast()).stop();
         }
     }
+    @Test void aTLibsWithoutSharedMessagesDisablesThePlugin() {
+        try(var texts=mockStatic(Texts.class)){
+            texts.when(()->Texts.load(any())).thenThrow(new NoClassDefFoundError("PluginMessages"));
+            assertFalse(MockBukkit.load(TFMCWeb.class).isEnabled());
+        }
+    }
     @Test void presenceAndRealmDefaultsTolerateUnavailablePlugin() {
         PluginManager plugins=mock(PluginManager.class);Plugin plugin=mock(Plugin.class);
         try(var bukkit=mockStatic(Bukkit.class)){

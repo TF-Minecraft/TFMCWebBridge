@@ -37,6 +37,8 @@ import org.bukkit.plugin.PluginManager;
 import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitScheduler;
 import org.bukkit.scheduler.BukkitTask;
+import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -336,7 +338,8 @@ class PatreonRankWriterTest {
 		CommandSender sender = mock(CommandSender.class);
 		when(sender.hasPermission(anyString())).thenReturn(true);
 		List<String> messages = new ArrayList<>();
-		doAnswer(call -> { messages.add(call.getArgument(0)); return null; }).when(sender).sendMessage(anyString());
+		doAnswer(call -> { messages.add(PlainTextComponentSerializer.plainText().serialize(call.getArgument(0))); return null; })
+			.when(sender).sendMessage(any(Component.class));
 		when(scheduler.runTaskAsynchronously(eq(plugin), any(Runnable.class))).thenAnswer(call -> {
 			call.getArgument(1, Runnable.class).run();
 			return null;
