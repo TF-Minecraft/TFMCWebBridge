@@ -13,16 +13,16 @@ public final class SiteErrors {
 	private static final Logger LOGGER = Logger.getLogger("TFMCWeb");
 	private static final int LONGEST_REASON = 200;
 
-	/** Not written for players: our own transport errors, web server pages, and names such as {@code player_uuid}. */
+	/** Not written for players: our own transport errors, web server pages, field names and codes in small letters. */
 	private static final Pattern TECHNICAL = Pattern.compile(
 		"(?s)(?:Could not reach API|API |Malformed |HTTP |Unauthorized|Internal Server Error|Not Found|[<{\\[]).*"
-			+ "|.*_.*|\\S*"
+			+ "|(?:player_uuid|realm_id|scope) .*|[a-z_]*"
 	);
 
-	/** The part of a technical error that can be logged: never what the website or a request held. */
+	/** The only words of a technical error that are logged. The rest could repeat a code or a link. */
 	private static final Pattern CAUSE = Pattern.compile(
-		"Could not reach API|API is not configured|API returned OK but no [A-Za-z ]+|Malformed [A-Za-z -]+"
-			+ "|HTTP \\d{3}|Unauthorized|Internal Server Error|Not Found|[a-z]+(?:_[a-z]+)+$"
+		"Could not reach API|API is not configured|API returned OK|Malformed|HTTP \\d{3}|Unauthorized"
+			+ "|Internal Server Error|Not Found|patreon_(?:disabled|writer_required|client_unconfigured)"
 	);
 
 	private SiteErrors() {}

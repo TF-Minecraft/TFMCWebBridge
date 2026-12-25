@@ -233,18 +233,22 @@ class TextsTest {
 		assertEquals("site.refused", told.key());
 		Texts.send(player, told);
 		assertEquals(List.of("Link Discord in-game with /linkdiscord first"), said());
+		for (String readable : List.of("Denied", "Already linked to alex_smith")) {
+			assertEquals("site.refused", SiteErrors.reply(readable, "token.failed").key(), readable);
+		}
 		assertEquals(List.of(), logged);
 
 		for (String technical : new String[] { null, "", "Could not reach API: Connection refused",
 			"API is not configured (api.base-url / api.plugin-key in config.yml).", "Unauthorized (check api.plugin-key). x",
 			"HTTP 502", "Internal Server Error", "Not Found", "Malformed Patreon status", "patreon_disabled",
-			"player_uuid is required", "<html>\nBad gateway</html>", "{\"code\":\"SECRET\"}", "SECRET", "a ".repeat(150) }) {
+			"player_uuid is required", "<html>\nBad gateway</html>", "{\"code\":\"SECRET\"}", "Malformed token SECRET",
+			"some_secret_words", "scope must be 'skin'", "a ".repeat(150) }) {
 			assertEquals("token.failed", SiteErrors.reply(technical, "token.failed").key(), technical);
 		}
 		assertTrue(logged.contains("Website request failed (token.failed): Could not reach API"));
 		assertTrue(logged.contains("Website request failed (token.failed): HTTP 502"));
 		assertTrue(logged.contains("Website request failed (token.failed): patreon_disabled"));
-		assertTrue(logged.stream().noneMatch(line -> line.contains("SECRET") || line.contains("refused")));
+		assertTrue(logged.stream().noneMatch(line -> line.contains("SECRET") || line.contains("secret") || line.contains("refused")));
 	}
 
 	@Test
