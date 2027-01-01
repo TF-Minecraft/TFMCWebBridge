@@ -15,7 +15,7 @@ The same bridge connects selected moderation and roleplay events to the wider co
 - **Supporter benefits** — links Patreon accounts and synchronizes supported LuckPerms tiers through TFMCWeb.
 - **Player metadata** — shares resolved player permissions and entitlements with the website.
 - **Bird-mail notifications** — provides the connection for BirdMessenger arrival notifications to linked Discord accounts.
-- **Pause menu links** — shows configured buttons, such as the wiki and Discord, under Esc > Server Links.
+- **Pause menu links** — shows configured buttons, such as the guide and Discord, under Esc > Server Links.
 - **Staff-panel LuckPerms bridge** — publishes LuckPerms groups, tracks and player permissions to the website's staff panel, and applies the rank and permission changes staff queue there through LuckPerms.
 
 These features rely on the corresponding TF-Minecraft services and gameplay integrations being available.

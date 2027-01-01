@@ -188,7 +188,7 @@ luckperms-bridge:
 pause-menu-links:
   - label: "Tell Staff Anonymously"
     url: "https://tfminecraft.net/#feedback"
-  - label: "Wiki"
+  - label: "Guide"
     url: "https://tfminecraft.net/wiki"
   - label: "Discord"
     url: "https://discord.gg/tfmc"
