@@ -46,6 +46,7 @@ public final class ConfigLoader {
 		);
 		Cache.banMirrorSync = config.getBoolean("ban-mirror.sync", false);
 		loadLuckPermsBridge(config);
+		Cache.pauseMenuLinks = List.copyOf(config.getMapList("pause-menu-links"));
 	}
 
 	private void loadLuckPermsBridge(FileConfiguration config) {

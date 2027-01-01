@@ -181,3 +181,16 @@ luckperms-bridge:
   apply: false
   poll-seconds: 3
   snapshot-seconds: 30
+
+# Buttons under Esc > Server Links, top to bottom. Minecraft asks the player before it
+# opens a website. Leave this list out for no buttons. /web reload applies changes at once.
+# List "Tell Staff Anonymously" only while the website's feedback form is open.
+pause-menu-links:
+  - label: "Tell Staff Anonymously"
+    url: "https://tfminecraft.net/#feedback"
+  - label: "Wiki"
+    url: "https://tfminecraft.net/wiki"
+  - label: "Discord"
+    url: "https://discord.gg/tfmc"
+  - label: "Website"
+    url: "https://tfminecraft.net"
