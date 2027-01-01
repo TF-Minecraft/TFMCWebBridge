@@ -16,6 +16,7 @@ import net.tfminecraft.tfmcweb.luckperms.LuckPermsBridge;
 import net.tfminecraft.tfmcweb.managers.BanMirrorPoller;
 import net.tfminecraft.tfmcweb.managers.LinkDiscordCommand;
 import net.tfminecraft.tfmcweb.managers.PatreonCommand;
+import net.tfminecraft.tfmcweb.managers.PauseMenuLinks;
 import net.tfminecraft.tfmcweb.managers.PluginNoticePoller;
 import net.tfminecraft.tfmcweb.managers.TokenCommand;
 import net.tfminecraft.tfmcweb.managers.UnlinkDiscordCommand;
@@ -35,6 +36,7 @@ public class TFMCWeb extends JavaPlugin {
 	private LuckPermsBridge luckPermsBridge;
 	private BanMirrorPoller banMirror;
 	private MetaResync metaResync;
+	private PauseMenuLinks pauseMenuLinks;
 
 	@Override
 	public void onEnable() {
@@ -62,6 +64,8 @@ public class TFMCWeb extends JavaPlugin {
 		rankWriter.refresh();
 		luckPermsBridge = new LuckPermsBridge(this);
 		luckPermsBridge.refresh();
+		pauseMenuLinks = new PauseMenuLinks(this);
+		pauseMenuLinks.refresh();
 
 		if (getCommand("linkdiscord") != null) {
 			getCommand("linkdiscord").setExecutor(new LinkDiscordCommand(this, linkCache, gateService));
@@ -137,6 +141,9 @@ public class TFMCWeb extends JavaPlugin {
 		if (luckPermsBridge != null) {
 			luckPermsBridge.stop();
 		}
+		if (pauseMenuLinks != null) {
+			pauseMenuLinks.stop();
+		}
 		if (banMirror != null) {
 			banMirror.stop();
 		}
@@ -160,6 +167,9 @@ public class TFMCWeb extends JavaPlugin {
 		}
 		if (luckPermsBridge != null) {
 			luckPermsBridge.refresh();
+		}
+		if (pauseMenuLinks != null) {
+			pauseMenuLinks.refresh();
 		}
 		PlayerMetaSyncService.pushAllOnlineAsync();
 	}

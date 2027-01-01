@@ -85,6 +85,9 @@ public final class Cache {
 	public static int luckPermsBridgePollSeconds = 3;
 	public static int luckPermsBridgeSnapshotSeconds = 30;
 
+	/** Rows of label and url for the buttons under Esc > Server Links. */
+	public static List<Map<?, ?>> pauseMenuLinks = List.of();
+
 	private Cache() {}
 
 	/** Mutable noble/gilded/ascended → same-name group map. */
