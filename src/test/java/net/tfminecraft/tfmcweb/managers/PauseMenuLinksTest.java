@@ -84,6 +84,12 @@ class PauseMenuLinksTest {
         verifyNoInteractions(logger);
     }
 
+    @Test void disablingTakesOurLinksOffTheServer() throws Exception {
+        load("pause-menu-links:\n  - {label: Wiki, url: 'https://a.example/wiki'}\n");
+        menu.stop();
+        assertEquals(List.of("someone else's"), shown);
+    }
+
     @Test void brokenRowsAreSkippedWithAWarning() throws Exception {
         load("""
             pause-menu-links:

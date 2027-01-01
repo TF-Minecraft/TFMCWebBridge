@@ -27,8 +27,7 @@ public final class PauseMenuLinks {
 	public void refresh() {
 		ServerLinks links = plugin.getServer().getServerLinks();
 		boolean had = !added.isEmpty();
-		added.forEach(links::removeLink);
-		added.clear();
+		stop();
 		for (Map<?, ?> row : Cache.pauseMenuLinks) {
 			String label = text(row.get("label"));
 			URI url = webAddress(text(row.get("url")));
@@ -45,6 +44,13 @@ public final class PauseMenuLinks {
 				player.sendLinks(links);
 			}
 		}
+	}
+
+	/** Take our links off the server, which keeps them when the plugin is disabled. */
+	public void stop() {
+		ServerLinks links = plugin.getServer().getServerLinks();
+		added.forEach(links::removeLink);
+		added.clear();
 	}
 
 	private static String text(Object value) {

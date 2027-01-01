@@ -141,6 +141,9 @@ public class TFMCWeb extends JavaPlugin {
 		if (luckPermsBridge != null) {
 			luckPermsBridge.stop();
 		}
+		if (pauseMenuLinks != null) {
+			pauseMenuLinks.stop();
+		}
 		if (banMirror != null) {
 			banMirror.stop();
 		}

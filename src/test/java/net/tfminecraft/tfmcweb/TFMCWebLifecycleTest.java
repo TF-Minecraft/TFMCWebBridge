@@ -29,7 +29,7 @@ class TFMCWebLifecycleTest {
             assertNotNull(plugin.getCommand("web").getTabCompleter());assertNotNull(plugin.getCommand("token").getTabCompleter());assertNotNull(plugin.getCommand("patreon").getTabCompleter());
             verify(pollers.constructed().getFirst()).start();assertTrue(TFMCWeb.isPresent());
             Files.writeString(plugin.getDataFolder().toPath().resolve("config.yml"),"realm:\n  id: dev\n");plugin.reloadLocalConfig();assertEquals("dev",TFMCWeb.getRealmId());verify(bridge,times(2)).refresh();verify(links.constructed().getFirst(),times(2)).refresh();
-            plugin.onDisable();verify(pollers.constructed().getFirst()).stop();verify(bans.constructed().getFirst()).stop();verify(bridge).stop();
+            plugin.onDisable();verify(pollers.constructed().getFirst()).stop();verify(bans.constructed().getFirst()).stop();verify(bridge).stop();verify(links.constructed().getFirst()).stop();
         }
     }
     @Test void enableCreatesMissingDataDirectoryAndLogsMissingCommands() throws Exception {
